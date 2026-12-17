@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GEX // Gamma Hunter</title>
-<meta name="claude:search" content="Dense live-scanning trading terminal for index options gamma exposure on NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY and SENSEX with simulated data. A radar sweeps strikes and scores each one, with a rotating gamma torus, score ladder, Monte Carlo spot paths, order flow imbalance, gamma matrix, trade tape and scanner log. Optional Upstox link. Looks like a hacker liquidation-hunter terminal.">
+<title>GEX // Gamma Hunter — Stream Edition</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -40,8 +39,21 @@ button,select{font:inherit;cursor:pointer}
 .pb{flex:1;position:relative;min-height:0;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%}
 .pad{padding:8px}
-@media(min-width:1000px){.s3{grid-column:span 3}.s4{grid-column:span 4}.s6{grid-column:span 6}.s8{grid-column:span 8}.tor{grid-row:span 2;height:auto;min-height:480px}}
+@media(min-width:1000px){.s3{grid-column:span 3}.s4{grid-column:span 4}.s6{grid-column:span 6}.s8{grid-column:span 8}.s12{grid-column:span 12}.tor{grid-row:span 2;height:auto;min-height:480px}}
 .tor{--h:400px}
+
+/* Full-Day ATM +-6 Premium Grid */
+.prem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:6px;padding:6px;height:100%;overflow:auto}
+.pg-card{background:#040810;border:1px solid var(--ln);display:flex;flex-direction:column;height:112px;padding:4px 6px}
+.pg-card.atm{border-color:var(--a);box-shadow:0 0 8px rgba(255,176,32,.25)}
+.pg-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;margin-bottom:2px}
+.pg-top b{color:#fff;font-weight:700}
+.pg-top .atm-tag{color:var(--a);font-size:8.5px;border:1px solid var(--a);padding:0 3px}
+.pg-vals{display:flex;justify-content:space-between;font-size:9.5px;margin-bottom:2px}
+.pg-vals .ce{color:var(--g)}.pg-vals .pe{color:var(--r)}
+.pg-chart{flex:1;position:relative;min-height:0}
+.pg-chart svg{width:100%;height:100%;display:block}
+
 .big{font-size:34px;line-height:1.1;text-shadow:0 0 18px currentColor;margin:2px 0 4px}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-top:8px}
 .kv span{color:var(--dm)}.kv b{color:#fff;font-weight:400;float:right}
@@ -91,7 +103,7 @@ td:first-child,th:first-child{text-align:left}th{color:var(--dm);font-size:10px}
 <header class="top">
   <div class="brand"><b>GEX</b> // GAMMA HUNTER <i>by RhinoAlgo</i></div>
   <div class="syms" id="sy"></div>
-  <div class="hs">SPOT <b id="hsp"></b>ATM CE/PE <b id="hatm"></b>SCANNED <b id="hsc"></b>HITS <b id="hht"></b></div>
+  <div class="hs">SPOT <b id="hsp"></b>ATM CE/PE <b id="hatm"></b>STRADDLE <b id="hstr"></b>SCANNED <b id="hsc"></b>HITS <b id="hht"></b></div>
   <span class="tag live" id="lv">● SIMULATED DATA</span>
   <span class="tag" style="color:var(--c)" id="sesstag">SESSION</span>
   <button id="lk" type="button">LINK</button>
@@ -127,6 +139,27 @@ td:first-child,th:first-child{text-align:left}th{color:var(--dm);font-size:10px}
 </div>
 
 <main class="grid">
+  <!-- STREAM-READY FULL-DAY CHARTS -->
+  <section class="p s6" style="--h:240px">
+    <div class="ph"><b>INTRADAY SPOT · VWAP · GAMMA FLIP</b><span id="svf-sub" style="color:var(--c)">09:15 → NOW</span></div>
+    <div class="pb"><canvas id="csvf"></canvas><div class="ov" id="svf-ov"></div></div>
+  </section>
+  <section class="p s6" style="--h:240px">
+    <div class="ph"><b>ATM STRADDLE (CE+PE) &amp; NET GEX CURVE</b><span id="str-sub" style="color:var(--a)">DECAY VS EXPANSION</span></div>
+    <div class="pb"><canvas id="cstr"></canvas><div class="ov" id="str-ov"></div></div>
+  </section>
+
+  <section class="p s12" style="--h:368px">
+    <div class="ph"><b>FULL-DAY ATM ±6 PREMIUMS · CE (GREEN) &amp; PE (RED) PER STRIKE</b><span id="pg-sub" style="color:var(--g)">13 STRIKES · SESSION TRACKING</span></div>
+    <div class="pb"><div class="prem-grid" id="prem-grid"></div></div>
+  </section>
+
+  <section class="p s12" style="--h:240px">
+    <div class="ph"><b>ATM ±6 FULL-DAY OI &amp; ΔOI (CHANGE FROM SESSION OPEN)</b><span id="oi-sub" style="color:var(--c)">CALL OI · PUT OI · WALLS</span></div>
+    <div class="pb"><canvas id="coi"></canvas><div class="ov" id="oi-ov"></div></div>
+  </section>
+
+  <!-- CORE GEX TERMINAL PANELS -->
   <section class="p s3"><div class="ph"><b>REGIME · NET GEX</b><span class="tag" style="color:var(--g)">ACTIVE</span></div>
     <div class="pb pad"><div style="color:var(--dm)">NET DEALER GAMMA · ₹ Cr per 1%</div><div class="big" id="bn"></div><div id="bre" style="color:var(--dm)"></div>
       <div class="kv"><span>SPOT<b id="bs"></b></span><span>FLIP<b id="bf"></b></span><span>DIST<b id="bd"></b></span><span>PCR<b id="bp"></b></span><span>CALL WALL<b id="bcw"></b></span><span>PUT WALL<b id="bpw"></b></span><span>MAX PAIN<b id="bmp"></b></span><span>IMBAL<b id="bim"></b></span></div></div></section>
@@ -177,7 +210,7 @@ td:first-child,th:first-child{text-align:left}th{color:var(--dm);font-size:10px}
   <section class="p s3"><div class="ph"><b>TRADE TAPE</b><span class="tag" style="color:var(--r)">LIVE</span></div><div class="pb"><div id="tp"><table id="tpt"></table></div></div></section>
   <section class="p" style="--h:190px"><div class="ph"><b>SCANNER LOG</b><span>tail -f scan.log</span></div><div class="pb"><div id="lg"></div></div></section>
 </main>
-<div class="foot"><div>ENTRY = SCORE ≥ 62 · SKIP &lt; 45 · GUARD VETO: SPREAD &gt; 3 · DEPTH &lt; SIZE · RISK CAP · COOLDOWN · SHORT GAMMA = MOVES ACCELERATE · LONG GAMMA = MOVES FADE · DATA INTEGRITY ENFORCED · ENTRY = SCORE ≥ 62 · SKIP &lt; 45</div></div>
+<div class="foot"><div>RHINO GEX STREAM EDITION · FULL-DAY ATM ±6 CE/PE PREMIUMS · OI &amp; ΔOI · SPOT/VWAP/FLIP · ATM STRADDLE · DATA INTEGRITY ENFORCED · SIMULATED WHEN UPSTOX DISCONNECTED</div></div>
 
 <script>
 "use strict";
@@ -202,7 +235,7 @@ function mk(n,c,sd){
     const po=22000*(Math.exp(-Math.pow(i+5,2)/14)+.45*Math.exp(-Math.pow(i-1,2)/40)+.25*r());
     rows.push({K:atm+i*c.st,co,po,vc:co*.25*r(),vp:po*.25*r(),sc:50,hs:[],act:1,t:-9e9,sn:r()});
   }
-  return{n,c,spot:c.s,rows,lam:.6,lamH:[],live:false,lastLiveAt:0,feedError:false,base:null,hist:[]};
+  return{n,c,spot:c.s,rows,lam:.6,lamH:[],live:false,lastLiveAt:0,feedError:false,base:null,hist:[],intraday:[],premHist:{},baseOI:{}};
 }
 
 const MS={};Object.keys(CF).forEach((n,i)=>MS[n]=mk(n,CF[n],11+i*7));
@@ -211,20 +244,9 @@ let blastState={active:false,side:null,strike:null,startPrem:null,lastPhase:"IDL
 let newsState={available:false,status:"NEWS INTELLIGENCE UNAVAILABLE",items:[],lastHeadlineId:null};
 
 const memory={
-  prevDirection:null,
-  supportZone:null,
-  resistanceZone:null,
-  prevCw:null,
-  prevPw:null,
-  prevFlip:null,
-  prevGexSign:null,
-  prevVwapSide:null,
-  detectedEvents:[],
-  lastSpokenTs:0,
-  lastSpokenText:"",
-  lastSummaryTs:0,
-  currentNarrative:"",
-  unresolvedAttempt:null
+  prevDirection:null,supportZone:null,resistanceZone:null,prevCw:null,prevPw:null,prevFlip:null,
+  prevGexSign:null,prevVwapSide:null,detectedEvents:[],lastSpokenTs:0,lastSpokenText:"",
+  lastSummaryTs:0,currentNarrative:"",unresolvedAttempt:null
 };
 
 const gam=(s,K,iv)=>{const sd=iv*Math.sqrt(T),d=(Math.log(s/K)+.5*sd*sd)/sd;return Math.exp(-.5*d*d)/2.5066/(s*sd)};
@@ -262,6 +284,7 @@ function getMarketSession(nowMs=Date.now()){
   return{label:"POST-MARKET"+expiryNote,phase:"POST_MARKET"};
 }
 
+/* Full-day session tracking for ATM +-6 premiums, Spot/VWAP/Flip, Straddle, and OI */
 function makeSnap(m){
   const oiMap={};let cSum=0,pSum=0;
   m.rows.forEach(r=>{oiMap[r.K]={co:r.co,po:r.po};cSum+=r.co;pSum+=r.po});
@@ -273,12 +296,31 @@ function makeSnap(m){
 }
 function recordSnap(m){
   const sn=makeSnap(m);
-  if(!m.base)m.base=sn;
+  if(!m.base){
+    m.base=sn;
+    m.baseOI={};
+    m.rows.forEach(r=>{m.baseOI[r.K]={co:r.co,po:r.po}});
+  }
   const last=m.hist[m.hist.length-1];
   if(!last||sn.t-last.t>=5000){
     m.hist.push(sn);
     const cutoff=sn.t-20*60*1000;
     while(m.hist.length>2&&m.hist[0].t<cutoff)m.hist.shift();
+  }
+  // Intraday full-day series (sampled every 2s in sim / every live update)
+  const lastId=m.intraday[m.intraday.length-1];
+  if(!lastId||sn.t-lastId.t>=2000){
+    const atmIdx=m.rows.reduce((b,r,i)=>Math.abs(r.K-m.spot)<Math.abs(m.rows[b].K-m.spot)?i:b,0);
+    const atmPr=getPrem(m,m.rows[atmIdx]);
+    m.intraday.push({t:sn.t,spot:m.spot,vwap:sn.vwapEst,flip:X.flip||m.spot,gex:X.tot||0,straddle:atmPr.ce+atmPr.pe});
+    if(m.intraday.length>360)m.intraday.shift();
+
+    m.rows.forEach(r=>{
+      const pr=getPrem(m,r);
+      if(!m.premHist[r.K])m.premHist[r.K]=[];
+      m.premHist[r.K].push({t:sn.t,ce:pr.ce,pe:pr.pe});
+      if(m.premHist[r.K].length>200)m.premHist[r.K].shift();
+    });
   }
 }
 function getRefSnap(m,mins){
@@ -304,6 +346,108 @@ function wallReport(m,tfMins){
   return{tfMins,dSpot:m.spot-base.spot,dGex:X.tot-base.tot,dCW,pctCW,cwStatus,cwShift,dPW,pctPW,pwStatus,pwShift,baseTime:new Date(base.t).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata"})};
 }
 
+/* Draw New Stream-Ready Full-Day Charts */
+function drawSpotVwapFlip(){
+  const o=CV.csvf;if(!o)return;const c=o.x,w=o.w,h=o.h,arr=A.intraday;
+  c.clearRect(0,0,w,h);if(arr.length<2)return;
+  const vals=arr.flatMap(d=>[d.spot,d.vwap,d.flip]);
+  const lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*0.08||10;
+  const X_=i=>i/(arr.length-1)*w,Y=v=>h-12-(v-(lo-pad))/((hi+pad)-(lo-pad))*(h-24);
+
+  c.strokeStyle="#0f2330";c.lineWidth=1;for(let k=1;k<=3;k++){const yy=h*k/4;c.beginPath();c.moveTo(0,yy);c.lineTo(w,yy);c.stroke()}
+  // Flip line (amber dashed)
+  c.setLineDash([4,4]);c.strokeStyle="#ffb020";c.lineWidth=1.2;c.beginPath();
+  arr.forEach((d,i)=>i?c.lineTo(X_(i),Y(d.flip)):c.moveTo(X_(i),Y(d.flip)));c.stroke();c.setLineDash([]);
+  // VWAP line (cyan)
+  c.strokeStyle="#35d7ff";c.lineWidth=1.4;c.beginPath();
+  arr.forEach((d,i)=>i?c.lineTo(X_(i),Y(d.vwap)):c.moveTo(X_(i),Y(d.vwap)));c.stroke();
+  // Spot line (green)
+  c.strokeStyle="#2dff9a";c.lineWidth=2;c.beginPath();
+  arr.forEach((d,i)=>i?c.lineTo(X_(i),Y(d.spot)):c.moveTo(X_(i),Y(d.spot)));c.stroke();
+
+  const last=arr[arr.length-1];
+  $("svf-ov").innerHTML='<span style="color:#2dff9a">SPOT <b>'+fm(Math.round(last.spot))+'</b></span><br><span style="color:#35d7ff">VWAP <b>'+fm(Math.round(last.vwap))+'</b></span><br><span style="color:#ffb020">FLIP <b>'+fm(Math.round(last.flip))+'</b></span>';
+}
+
+function drawStraddleGex(){
+  const o=CV.cstr;if(!o)return;const c=o.x,w=o.w,h=o.h,arr=A.intraday;
+  c.clearRect(0,0,w,h);if(arr.length<2)return;
+  const strs=arr.map(d=>d.straddle),gexs=arr.map(d=>d.gex);
+  const sLo=Math.min(...strs),sHi=Math.max(...strs),sPad=(sHi-sLo)*0.12||2;
+  const gAbs=Math.max(50,...gexs.map(Math.abs));
+  const X_=i=>i/(arr.length-1)*w;
+  const Ys=v=>h-12-(v-(sLo-sPad))/((sHi+sPad)-(sLo-sPad))*(h-24);
+  const Yg=v=>h/2-(v/gAbs)*(h*0.42);
+
+  // Zero line for GEX
+  c.strokeStyle="#223846";c.setLineDash([3,3]);c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();c.setLineDash([]);
+  // GEX area/line (violet)
+  c.strokeStyle="rgba(164,123,255,.85)";c.lineWidth=1.4;c.beginPath();
+  arr.forEach((d,i)=>i?c.lineTo(X_(i),Yg(d.gex)):c.moveTo(X_(i),Yg(d.gex)));c.stroke();
+  // ATM Straddle (amber)
+  c.strokeStyle="#ffb020";c.lineWidth=2;c.beginPath();
+  arr.forEach((d,i)=>i?c.lineTo(X_(i),Ys(d.straddle)):c.moveTo(X_(i),Ys(d.straddle)));c.stroke();
+
+  const last=arr[arr.length-1],first=arr[0],chg=last.straddle-first.straddle;
+  $("str-ov").innerHTML='<span style="color:#ffb020">STRADDLE <b>₹'+last.straddle.toFixed(1)+'</b> ('+(chg>=0?"+":"")+chg.toFixed(1)+')</span><br><span style="color:#a47bff">NET GEX <b>'+fm(Math.round(last.gex))+' Cr</b></span>';
+  $("hstr").textContent="₹"+last.straddle.toFixed(1);
+}
+
+function drawPremGrid(){
+  const m=A;
+  let ai=0;m.rows.forEach((r,i)=>{if(Math.abs(r.K-m.spot)<Math.abs(m.rows[ai].K-m.spot))ai=i});
+  const start=cl(ai-6,0,Math.max(0,m.rows.length-13));
+  const slice=m.rows.slice(start,start+13);
+
+  $("prem-grid").innerHTML=slice.map(r=>{
+    const isAtm=Math.abs(r.K-m.spot)<=m.c.st*0.5;
+    const hist=m.premHist[r.K]||[];
+    const pr=getPrem(m,r);
+    let svgInner='<text x="50%" y="50%" fill="#5f8088" font-size="9" text-anchor="middle">Collecting…</text>';
+    if(hist.length>=2){
+      const all=hist.flatMap(p=>[p.ce,p.pe]);
+      const lo=Math.min(...all),hi=Math.max(...all),span=(hi-lo)||1;
+      const cePts=hist.map((p,i)=>((i/(hist.length-1))*180).toFixed(1)+","+(52-((p.ce-lo)/span)*46).toFixed(1)).join(" ");
+      const pePts=hist.map((p,i)=>((i/(hist.length-1))*180).toFixed(1)+","+(52-((p.pe-lo)/span)*46).toFixed(1)).join(" ");
+      svgInner='<polyline points="'+cePts+'" fill="none" stroke="#2dff9a" stroke-width="1.6"/>'+
+               '<polyline points="'+pePts+'" fill="none" stroke="#ff3b5c" stroke-width="1.6"/>';
+    }
+    return '<div class="pg-card'+(isAtm?' atm':'')+'">'+
+      '<div class="pg-top"><b>'+r.K+'</b>'+(isAtm?'<span class="atm-tag">ATM</span>':'<span style="color:var(--dm);font-size:8.5px">'+(r.K>m.spot?'OTM C':'OTM P')+'</span>')+'</div>'+
+      '<div class="pg-vals"><span class="ce">CE ₹'+pr.ce.toFixed(1)+'</span><span class="pe">PE ₹'+pr.pe.toFixed(1)+'</span></div>'+
+      '<div class="pg-chart"><svg viewBox="0 0 180 56" preserveAspectRatio="none">'+svgInner+'</svg></div>'+
+    '</div>';
+  }).join("");
+}
+
+function drawOiChart(){
+  const o=CV.coi;if(!o)return;const c=o.x,w=o.w,h=o.h,m=A;
+  c.clearRect(0,0,w,h);
+  let ai=0;m.rows.forEach((r,i)=>{if(Math.abs(r.K-m.spot)<Math.abs(m.rows[ai].K-m.spot))ai=i});
+  const start=cl(ai-6,0,Math.max(0,m.rows.length-13)),rs=m.rows.slice(start,start+13);
+  if(!rs.length)return;
+  const maxOi=Math.max(1,...rs.flatMap(r=>[r.co,r.po]));
+  const slot=w/rs.length,bw=Math.max(4,slot*0.28);
+  c.font="9px 'Share Tech Mono',monospace";c.textAlign="center";
+  rs.forEach((r,i)=>{
+    const cx=slot*i+slot/2;
+    const hC=(r.co/maxOi)*(h-34),hP=(r.po/maxOi)*(h-34);
+    c.fillStyle="rgba(45,255,154,.82)";c.fillRect(cx-bw-1,h-20-hC,bw,hC);
+    c.fillStyle="rgba(255,59,92,.82)";c.fillRect(cx+1,h-20-hP,bw,hP);
+    const b0=m.baseOI[r.K]||{co:r.co,po:r.po};
+    const dC=r.co-b0.co,dP=r.po-b0.po;
+    if(r.K===X.cw){c.fillStyle="#35d7ff";c.fillText("CW",cx,10)}
+    else if(r.K===X.pw){c.fillStyle="#a47bff";c.fillText("PW",cx,10)}
+    c.fillStyle=Math.abs(r.K-m.spot)<m.c.st*0.5?"#ffb020":"#88a6ae";
+    c.fillText(String(r.K),cx,h-6);
+    c.fillStyle="#2dff9a";if(Math.abs(dC)>50)c.fillText((dC>0?"+":"")+Math.round(dC/1000)+"k",cx-bw/2-1,h-22-hC);
+    c.fillStyle="#ff3b5c";if(Math.abs(dP)>50)c.fillText((dP>0?"+":"")+Math.round(dP/1000)+"k",cx+bw/2+1,h-22-hP);
+  });
+  c.textAlign="left";
+  $("oi-ov").innerHTML='<span style="color:#2dff9a">■ CALL OI</span> · <span style="color:#ff3b5c">■ PUT OI</span><br>CALL WALL <b>'+X.cw+'</b> · PUT WALL <b>'+X.pw+'</b>';
+}
+
+/* Intelligent Market Event Engine + Memory */
 function similarityScore(a,b){
   if(!a||!b)return 0;
   const wa=new Set(a.toLowerCase().replace(/[^a-z0-9\u0c00-\u0c7f]+/g," ").split(" ").filter(Boolean));
@@ -312,7 +456,6 @@ function similarityScore(a,b){
   let inter=0;wa.forEach(w=>{if(wb.has(w))inter++});
   return inter/Math.max(wa.size,wb.size);
 }
-
 function addEvent(id,priority,summary,nowMs){
   const existing=memory.detectedEvents.find(e=>e.id===id);
   const cooldownMs=priority==="CRITICAL"?25000:priority==="HIGH"?45000:75000;
@@ -322,278 +465,114 @@ function addEvent(id,priority,summary,nowMs){
   if(memory.detectedEvents.length>40)memory.detectedEvents.pop();
   return ev;
 }
-
 function detectMarketEvents(m,st){
-  const nowMs=Date.now();
-  const newlyDetected=[];
+  const nowMs=Date.now(),newlyDetected=[];
   const snap1m=getRefSnap(m,1)||m.base;
   const spotVel=snap1m?m.spot-snap1m.spot:0;
   const dir=spotVel>m.c.st*0.25?"UP":(spotVel<-m.c.st*0.25?"DOWN":"FLAT");
-
   if(memory.unresolvedAttempt && memory.unresolvedAttempt.status==="OPEN"){
     const att=memory.unresolvedAttempt;
-    if(att.type==="BREAKOUT" && m.spot>=att.level+m.c.st*0.4){
-      att.status="CONFIRMED";
-      const e=addEvent("br-out-conf-"+m.n,"HIGH",`${m.n} upside breakout above ${att.level} confirmed with spot at ${fm(Math.round(m.spot))}`,nowMs);
-      if(e)newlyDetected.push(e);
-    }else if(att.type==="BREAKOUT" && m.spot<att.level-m.c.st*0.6){
-      att.status="INVALIDATED";
-      const e=addEvent("br-out-inv-"+m.n,"HIGH",`${m.n} prior upside breakout attempt above ${att.level} failed and reversed back below`,nowMs);
-      if(e)newlyDetected.push(e);
-    }else if(att.type==="BREAKDOWN" && m.spot<=att.level-m.c.st*0.4){
-      att.status="CONFIRMED";
-      const e=addEvent("br-dn-conf-"+m.n,"HIGH",`${m.n} downside breakdown below ${att.level} confirmed with spot at ${fm(Math.round(m.spot))}`,nowMs);
-      if(e)newlyDetected.push(e);
-    }else if(att.type==="BREAKDOWN" && m.spot>att.level+m.c.st*0.6){
-      att.status="INVALIDATED";
-      const e=addEvent("br-dn-inv-"+m.n,"HIGH",`${m.n} prior downside breakdown attempt below ${att.level} reversed back above`,nowMs);
-      if(e)newlyDetected.push(e);
-    }
+    if(att.type==="BREAKOUT" && m.spot>=att.level+m.c.st*0.4){att.status="CONFIRMED";const e=addEvent("br-out-conf-"+m.n,"HIGH",`${m.n} upside breakout above ${att.level} confirmed`,nowMs);if(e)newlyDetected.push(e);}
+    else if(att.type==="BREAKOUT" && m.spot<att.level-m.c.st*0.6){att.status="INVALIDATED";const e=addEvent("br-out-inv-"+m.n,"HIGH",`${m.n} breakout above ${att.level} invalidated`,nowMs);if(e)newlyDetected.push(e);}
   }
-
   if(memory.prevDirection && dir!=="FLAT" && memory.prevDirection!=="FLAT" && dir!==memory.prevDirection && Math.abs(spotVel)>m.c.st*0.6){
-    const e=addEvent("rev-"+m.n+"-"+dir,"CRITICAL",`${m.n} reversed from ${memory.prevDirection} toward ${dir} (${spotVel>=0?"+":""}${spotVel.toFixed(0)} pts over ~1m)`,nowMs);
-    if(e)newlyDetected.push(e);
+    const e=addEvent("rev-"+m.n+"-"+dir,"CRITICAL",`${m.n} reversed from ${memory.prevDirection} to ${dir}`,nowMs);if(e)newlyDetected.push(e);
   }
-
   if(snap1m){
-    const prevCwOi=(snap1m.oiMap[X.cw]&&snap1m.oiMap[X.cw].co)||0;
-    const curCwRow=m.rows.find(r=>r.K===X.cw)||{co:0};
+    const prevCwOi=(snap1m.oiMap[X.cw]&&snap1m.oiMap[X.cw].co)||0,curCwRow=m.rows.find(r=>r.K===X.cw)||{co:0};
     const cwUnwindPct=prevCwOi?((curCwRow.co-prevCwOi)/prevCwOi)*100:0;
-    if(cwUnwindPct<-4){
-      memory.unresolvedAttempt={type:"BREAKOUT",level:X.cw,ts:nowMs,status:"OPEN"};
-      const e=addEvent("cw-unwind-"+m.n,"HIGH",`${m.n} call OI at wall ${X.cw} unwound ${Math.abs(cwUnwindPct).toFixed(1)}%, testing overhead resistance`,nowMs);
-      if(e)newlyDetected.push(e);
-    }
-
-    const prevPwOi=(snap1m.oiMap[X.pw]&&snap1m.oiMap[X.pw].po)||0;
-    const curPwRow=m.rows.find(r=>r.K===X.pw)||{po:0};
+    if(cwUnwindPct<-4){memory.unresolvedAttempt={type:"BREAKOUT",level:X.cw,ts:nowMs,status:"OPEN"};const e=addEvent("cw-unwind-"+m.n,"HIGH",`${m.n} call OI at ${X.cw} unwound ${Math.abs(cwUnwindPct).toFixed(1)}%`,nowMs);if(e)newlyDetected.push(e);}
+    const prevPwOi=(snap1m.oiMap[X.pw]&&snap1m.oiMap[X.pw].po)||0,curPwRow=m.rows.find(r=>r.K===X.pw)||{po:0};
     const pwBuildPct=prevPwOi?((curPwRow.po-prevPwOi)/prevPwOi)*100:0;
-    if(pwBuildPct>4 && spotVel>0){
-      const e=addEvent("pw-build-up-"+m.n,"HIGH",`${m.n} put OI at wall ${X.pw} built ${pwBuildPct.toFixed(1)}% as spot rose to ${fm(Math.round(m.spot))}`,nowMs);
-      if(e)newlyDetected.push(e);
-    }
+    if(pwBuildPct>4 && spotVel>0){const e=addEvent("pw-build-up-"+m.n,"HIGH",`${m.n} put OI at ${X.pw} built ${pwBuildPct.toFixed(1)}% as spot rose`,nowMs);if(e)newlyDetected.push(e);}
   }
-
   const gexSign=X.tot>=0?"POS":"NEG";
-  if(memory.prevGexSign && memory.prevGexSign!==gexSign){
-    const e=addEvent("gex-flip-"+m.n+"-"+gexSign,"CRITICAL",`${m.n} dealer gamma regime shifted from ${memory.prevGexSign} to ${gexSign} (${fm(Math.round(X.tot))} Cr)`,nowMs);
-    if(e)newlyDetected.push(e);
-  }
-  if(X.flip && memory.prevFlip && Math.abs(X.flip-memory.prevFlip)>=m.c.st){
-    const e=addEvent("flip-move-"+m.n,"HIGH",`${m.n} gamma flip shifted from ${fm(Math.round(memory.prevFlip))} to ${fm(Math.round(X.flip))}`,nowMs);
-    if(e)newlyDetected.push(e);
-  }
-
-  if(st.phase==="STARTED"){
-    const e=addEvent("blast-start-"+m.n+"-"+st.activeStrike+st.activeSide,"CRITICAL",`${m.n} gamma blast ignition around ${st.activeStrike}${st.activeSide} near ₹${st.activePrem.toFixed(1)}`,nowMs);
-    if(e)newlyDetected.push(e);
-  }else if(st.phase==="PRE_BLAST"){
-    const e=addEvent("pre-blast-"+m.n,"MEDIUM",`${m.n} volatility and flow coiling near ${fm(Math.round(m.spot))} with λ=${m.lam.toFixed(2)}`,nowMs);
-    if(e)newlyDetected.push(e);
-  }
-
-  const vwapSide=m.spot>=snap1m.vwapEst?"ABOVE":"BELOW";
-  if(memory.prevVwapSide && memory.prevVwapSide!==vwapSide){
-    const e=addEvent("vwap-x-"+m.n+"-"+vwapSide,"MEDIUM",`${m.n} spot moved ${vwapSide.toLowerCase()} estimated volume-weighted strike level ${fm(Math.round(snap1m.vwapEst))}`,nowMs);
-    if(e)newlyDetected.push(e);
-  }
-
-  if(newsState.available && newsState.items.length){
-    const top=newsState.items[0];
-    if(top.id && top.id!==newsState.lastHeadlineId){
-      newsState.lastHeadlineId=top.id;
-      const e=addEvent("news-"+top.id,"HIGH",`Verified news (${top.source}): ${top.headline}`,nowMs);
-      if(e)newlyDetected.push(e);
-    }
-  }
-
+  if(memory.prevGexSign && memory.prevGexSign!==gexSign){const e=addEvent("gex-flip-"+m.n+"-"+gexSign,"CRITICAL",`${m.n} gamma regime shifted to ${gexSign}`,nowMs);if(e)newlyDetected.push(e);}
+  if(st.phase==="STARTED"){const e=addEvent("blast-start-"+m.n+"-"+st.activeStrike+st.activeSide,"CRITICAL",`${m.n} gamma blast ignition around ${st.activeStrike}${st.activeSide} near ₹${st.activePrem.toFixed(1)}`,nowMs);if(e)newlyDetected.push(e);}
   if(dir!=="FLAT")memory.prevDirection=dir;
-  memory.supportZone=X.pw;
-  memory.resistanceZone=X.cw;
-  memory.prevCw=X.cw;
-  memory.prevPw=X.pw;
-  memory.prevFlip=X.flip;
   memory.prevGexSign=gexSign;
-  memory.prevVwapSide=vwapSide;
-  memory.currentNarrative=`${m.n} in ${gexSign==="POS"?"positive":"negative"} gamma around ${fm(Math.round(m.spot))} between support ${X.pw} and resistance ${X.cw}`;
-
-  return{newlyDetected,spotVel,vwapEst:snap1m.vwapEst};
+  memory.currentNarrative=`${m.n} in ${gexSign==="POS"?"positive":"negative"} gamma around ${fm(Math.round(m.spot))} between ${X.pw} and ${X.cw}`;
+  return{newlyDetected,spotVel,vwapEst:snap1m?snap1m.vwapEst:m.spot};
 }
 
 async function refreshNews(){
-  try{
-    const resp=await fetch("/api/news",{headers:{Accept:"application/json"}});
-    const data=await resp.json();
+  try{const resp=await fetch("/api/news",{headers:{Accept:"application/json"}});const data=await resp.json();
     newsState.available=Boolean(data && data.available && Array.isArray(data.items) && data.items.length);
     newsState.status=newsState.available?(data.status||"VERIFIED NEWS FEED"):"NEWS INTELLIGENCE UNAVAILABLE";
     newsState.items=newsState.available?data.items:[];
-  }catch{
-    newsState.available=false;
-    newsState.status="NEWS INTELLIGENCE UNAVAILABLE";
-    newsState.items=[];
-  }
+  }catch{newsState.available=false;newsState.status="NEWS INTELLIGENCE UNAVAILABLE";newsState.items=[];}
   renderNews();
 }
 function renderNews(){
-  $("news-status").textContent=newsState.status;
-  $("news-status").style.color=newsState.available?"var(--g)":"var(--a)";
-  if(!newsState.available){
-    $("news-list").innerHTML="News intelligence unavailable — no verified live feed connected. No headlines fabricated.";
-    return;
-  }
+  $("news-status").textContent=newsState.status;$("news-status").style.color=newsState.available?"var(--g)":"var(--a)";
+  if(!newsState.available){$("news-list").innerHTML="News intelligence unavailable — no verified live feed connected.";return;}
   $("news-list").innerHTML=newsState.items.slice(0,3).map(n=>{
     const dt=n.publishedAt?new Date(n.publishedAt).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata"}):"";
-    return'<div class="news-item"><b>'+escapeHtml(n.headline)+'</b><small>'+escapeHtml(n.source)+(dt?" · "+dt+" IST":"")+'</small></div>';
+    return'<div class="news-item"><b>'+String(n.headline||"").replace(/[&<>"']/g,"")+'</b><small>'+String(n.source||"").replace(/[&<>"']/g,"")+(dt?" · "+dt+" IST":"")+'</small></div>';
   }).join("");
 }
-function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 let autoAnchor=true;
 function scoreTeluguVoice(v){
   const lang=(v.lang||"").toLowerCase(),name=(v.name||"").toLowerCase();
   if(/en-us|en-gb|american|british|uk|united states|united kingdom|australian|en-au/.test(lang+" "+name))return -999;
   if(!(lang.startsWith("te")||name.includes("telugu")))return -500;
-  let sc=100;
-  if(/natural|neural|online|google|microsoft|india|te-in/.test(name+" "+lang))sc+=50;
-  if(v.localService)sc+=10;
-  return sc;
+  let sc=100;if(/natural|neural|online|google|microsoft|india|te-in/.test(name+" "+lang))sc+=50;if(v.localService)sc+=10;return sc;
 }
 function populateVoices(){
   if(!("speechSynthesis"in window))return;
-  const voices=speechSynthesis.getVoices()||[],sel=$("vv");
-  if(!voices.length||!sel)return;
+  const voices=speechSynthesis.getVoices()||[],sel=$("vv");if(!voices.length||!sel)return;
   const isTe=$("vlang")&&$("vlang").value==="te";
   const ranked=voices.map((v,i)=>({v,i,sc:isTe?scoreTeluguVoice(v):(/en-in|natural|neural|google|microsoft/i.test(v.name+v.lang)?80:10)})).filter(x=>!isTe||x.sc>-200);
   const list=ranked.length?ranked:voices.map((v,i)=>({v,i,sc:0}));
   const prev=sel.value;
-  sel.innerHTML=list.map(x=>{
-    const star=/natural|neural|google|microsoft|te-in|en-in/i.test(x.v.name+x.v.lang)?"★ ":"";
-    return'<option value="'+x.i+'">'+star+x.v.name.slice(0,22)+' ('+x.v.lang+')</option>';
-  }).join("");
+  sel.innerHTML=list.map(x=>'<option value="'+x.i+'">'+(/natural|neural|google|microsoft|te-in|en-in/i.test(x.v.name+x.v.lang)?"★ ":"")+x.v.name.slice(0,22)+' ('+x.v.lang+')</option>').join("");
   const best=list.slice().sort((a,b)=>b.sc-a.sc)[0];
-  if(prev&&list.some(x=>String(x.i)===String(prev)))sel.value=prev;
-  else if(best)sel.value=String(best.i);
+  if(prev&&list.some(x=>String(x.i)===String(prev)))sel.value=prev;else if(best)sel.value=String(best.i);
 }
 if("speechSynthesis"in window){populateVoices();speechSynthesis.onvoiceschanged=populateVoices;}
-
 function speakText(text){
-  if(!text)return;
-  $("vscript").textContent=text;
-  if(!("speechSynthesis"in window))return;
+  if(!text)return;$("vscript").textContent=text;if(!("speechSynthesis"in window))return;
   try{
-    speechSynthesis.cancel();
-    populateVoices();
-    const u=new SpeechSynthesisUtterance(text);
-    const voices=speechSynthesis.getVoices()||[];
-    const isTe=$("vlang")&&$("vlang").value==="te";
-    const idx=parseInt($("vv").value,10);
+    speechSynthesis.cancel();populateVoices();
+    const u=new SpeechSynthesisUtterance(text),voices=speechSynthesis.getVoices()||[];
+    const isTe=$("vlang")&&$("vlang").value==="te",idx=parseInt($("vv").value,10);
     let chosen=Number.isFinite(idx)&&voices[idx]?voices[idx]:null;
-    if(isTe&&(!chosen||scoreTeluguVoice(chosen)<0)){
-      const bestTe=voices.map(v=>({v,sc:scoreTeluguVoice(v)})).sort((a,b)=>b.sc-a.sc)[0];
-      chosen=bestTe&&bestTe.sc>-200?bestTe.v:null;
-    }
-    if(chosen){u.voice=chosen;u.lang=isTe?"te-IN":chosen.lang;}
-    else if(isTe){u.lang="te-IN";}
-    u.rate=isTe?0.98:1.02;
-    u.pitch=1.0;
+    if(isTe&&(!chosen||scoreTeluguVoice(chosen)<0)){const bestTe=voices.map(v=>({v,sc:scoreTeluguVoice(v)})).sort((a,b)=>b.sc-a.sc)[0];chosen=bestTe&&bestTe.sc>-200?bestTe.v:null;}
+    if(chosen){u.voice=chosen;u.lang=isTe?"te-IN":chosen.lang;}else if(isTe){u.lang="te-IN";}
+    u.rate=isTe?0.98:1.02;u.pitch=1.0;
     $("vstatus").textContent="SPEAKING";$("vstatus").style.color="var(--c)";
     u.onend=u.onerror=()=>{$("vstatus").textContent=autoAnchor?"EVENT DRIVEN":"MUTED";$("vstatus").style.color=autoAnchor?"var(--g)":"var(--dm)"};
     speechSynthesis.speak(u);
   }catch(_){}
 }
-
 async function requestAiCommentary(payload,lang){
   try{
-    const resp=await fetch("/api/anchor",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(Object.assign({},payload,{lang}))
-    });
-    if(resp.ok){
-      const j=await resp.json();
-      if(j&&j.commentary)return j.commentary;
-    }
+    const resp=await fetch("/api/anchor",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({},payload,{lang}))});
+    if(resp.ok){const j=await resp.json();if(j&&j.commentary)return j.commentary;}
   }catch(_){}
-
   const evText=payload.newEvents.length?payload.newEvents[0].summary:`${payload.symbol} holding ${payload.currentNarrative}`;
-  if(lang==="te"){
-    return `${payload.session} లో ${payload.symbol} (${payload.dataIntegrity}) పై ${evText}. మునుపటి స్థితితో పోలిస్తే ఈ మార్పు ఎందుకు ముఖ్యమంటే డీలర్ గామా మరియు వాల్స్ వద్ద స్పందన మారుతోంది. తదుపరి ${payload.monitorNext} గమనించండి; ${payload.invalidation} జరిగితే ఈ అంచనా మారుతుంది.`;
-  }
-  return `During ${payload.session}, ${payload.symbol} (${payload.dataIntegrity}) shows ${evText}. Compared to prior context, this shift matters for how price reacts around key gamma and OI levels. Monitor ${payload.monitorNext}; ${payload.invalidation} would invalidate this read.`;
+  return lang==="te"
+    ? `${payload.session} లో ${payload.symbol} (${payload.dataIntegrity}) పై ${evText}. తదుపరి ${payload.monitorNext} గమనించండి.`
+    : `During ${payload.session}, ${payload.symbol} (${payload.dataIntegrity}) shows ${evText}. Monitor ${payload.monitorNext}.`;
 }
-
 async function maybeTriggerAnchor(m,st,evPack,forceManual=false){
-  const nowMs=Date.now();
-  const integrity=getDataIntegrity(m);
-  const sess=getMarketSession(nowMs);
-  const hasCriticalOrHigh=evPack.newlyDetected.some(e=>e.priority==="CRITICAL"||e.priority==="HIGH");
-  const hasMedium=evPack.newlyDetected.some(e=>e.priority==="MEDIUM");
-  const isActiveSession=!["PRE_MARKET","POST_MARKET"].includes(sess.phase);
-  const duePeriodic=isActiveSession && (nowMs-memory.lastSummaryTs>=75000);
-
-  if(!forceManual && !hasCriticalOrHigh && !hasMedium && !duePeriodic)return;
+  const nowMs=Date.now(),integrity=getDataIntegrity(m),sess=getMarketSession(nowMs);
+  const hasHigh=evPack.newlyDetected.some(e=>e.priority==="CRITICAL"||e.priority==="HIGH");
+  const duePeriodic=!["PRE_MARKET","POST_MARKET"].includes(sess.phase) && (nowMs-memory.lastSummaryTs>=75000);
+  if(!forceManual && !hasHigh && !duePeriodic)return;
   if(!forceManual && !autoAnchor)return;
-  if(!forceManual && hasMedium && !hasCriticalOrHigh && nowMs-memory.lastSpokenTs<25000)return;
-
-  const payload={
-    symbol:m.n,
-    dataIntegrity:integrity,
-    session:sess.label,
-    spot:Math.round(m.spot),
-    spotVelocity1m:Number(evPack.spotVel.toFixed(1)),
-    vwapEst:Math.round(evPack.vwapEst),
-    netGexCr:Math.round(X.tot),
-    gammaFlip:X.flip?Math.round(X.flip):null,
-    callWall:X.cw,
-    putWall:X.pw,
-    pcr:Number(X.pcr.toFixed(2)),
-    imbalance:Number(X.imb.toFixed(3)),
-    tickIntensity:Number(m.lam.toFixed(2)),
-    blastPhase:st.phase,
-    activeStrike:st.activeStrike,
-    activeSide:st.activeSide,
-    activePremium:Number(st.activePrem.toFixed(2)),
-    previousDirection:memory.prevDirection,
-    currentNarrative:memory.currentNarrative,
-    unresolvedAttempt:memory.unresolvedAttempt,
-    previousSummary:memory.lastSpokenText||null,
-    newEvents:evPack.newlyDetected,
-    newsAvailable:newsState.available,
-    latestNews:newsState.available?newsState.items.slice(0,2):[],
-    monitorNext:`${m.n} reaction at put wall ${X.pw}, call wall ${X.cw}, and flip ${X.flip?fm(Math.round(X.flip)):"N/A"}`,
-    invalidation:`sustained move beyond walls with opposing OI and volume`
-  };
-
+  const payload={symbol:m.n,dataIntegrity:integrity,session:sess.label,spot:Math.round(m.spot),netGexCr:Math.round(X.tot),gammaFlip:X.flip?Math.round(X.flip):null,callWall:X.cw,putWall:X.pw,currentNarrative:memory.currentNarrative,previousSummary:memory.lastSpokenText||null,newEvents:evPack.newlyDetected,monitorNext:`put wall ${X.pw}, call wall ${X.cw}, and flip ${X.flip?fm(Math.round(X.flip)):"N/A"}`,invalidation:"sustained break beyond walls with opposing OI and volume"};
   const lang=$("vlang")?$("vlang").value:"te";
   const line=await requestAiCommentary(payload,lang);
-  if(!forceManual && similarityScore(line,memory.lastSpokenText)>0.78 && !hasCriticalOrHigh)return;
-
-  memory.lastSpokenTs=nowMs;
-  memory.lastSpokenText=line;
-  if(duePeriodic||forceManual)memory.lastSummaryTs=nowMs;
-  evPack.newlyDetected.forEach(e=>{e.spoken=true});
+  if(!forceManual && similarityScore(line,memory.lastSpokenText)>0.78 && !hasHigh)return;
+  memory.lastSpokenTs=nowMs;memory.lastSpokenText=line;if(duePeriodic||forceManual)memory.lastSummaryTs=nowMs;
   speakText(line);
 }
-
-$("vauto").onclick=()=>{
-  autoAnchor=!autoAnchor;
-  $("vauto").textContent="AUTO ANCHOR: "+(autoAnchor?"ON":"OFF");
-  $("vauto").classList.toggle("on",autoAnchor);
-  $("vstatus").textContent=autoAnchor?"EVENT DRIVEN":"MUTED";
-  $("vstatus").style.color=autoAnchor?"var(--g)":"var(--dm)";
-};
-$("vstop").onclick=()=>{
-  autoAnchor=false;$("vauto").textContent="AUTO ANCHOR: OFF";$("vauto").classList.remove("on");
-  if("speechSynthesis"in window)speechSynthesis.cancel();
-  $("vstatus").textContent="MUTED";$("vstatus").style.color="var(--r)";
-};
-$("vlang").onchange=()=>{populateVoices()};
-$("vspeak").onclick=()=>{
-  const st=evalBlast();
-  const evPack=detectMarketEvents(A,st);
-  maybeTriggerAnchor(A,st,evPack,true);
-};
+$("vauto").onclick=()=>{autoAnchor=!autoAnchor;$("vauto").textContent="AUTO ANCHOR: "+(autoAnchor?"ON":"OFF");$("vauto").classList.toggle("on",autoAnchor);$("vstatus").textContent=autoAnchor?"EVENT DRIVEN":"MUTED";$("vstatus").style.color=autoAnchor?"var(--g)":"var(--dm)";};
+$("vstop").onclick=()=>{autoAnchor=false;$("vauto").textContent="AUTO ANCHOR: OFF";$("vauto").classList.remove("on");if("speechSynthesis"in window)speechSynthesis.cancel();$("vstatus").textContent="MUTED";$("vstatus").style.color="var(--r)";};
+$("vlang").onchange=()=>populateVoices();
+$("vspeak").onclick=()=>{const st=evalBlast();maybeTriggerAnchor(A,st,detectMarketEvents(A,st),true);};
 
 const CV={};document.querySelectorAll("canvas").forEach(c=>CV[c.id]={c,x:c.getContext("2d"),w:1,h:1});
 function fit(){const d=Math.min(2,window.devicePixelRatio||1);for(const k in CV){const o=CV[k],b=o.c.parentElement.getBoundingClientRect();o.w=b.width;o.h=b.height;o.c.width=Math.max(1,Math.round(b.width*d));o.c.height=Math.max(1,Math.round(b.height*d));o.x.setTransform(d,0,0,d,0,0)}}
@@ -623,113 +602,59 @@ function scanRow(i,t){
   const s=cl(Math.round(38*Math.max(Math.abs(g[0]),Math.abs(g[1]))/X.mx+30*prox+22*(r.vc+r.vp)/X.vm+10*r.sn),1,99);
   r.sc=Math.round(r.sc*.45+s*.55);r.hs.push(r.sc);if(r.hs.length>28)r.hs.shift();r.t=t;S.n++;SH.push(r.sc);if(SH.length>90)SH.shift();
   const a=r.sc>=62?2:r.sc<45?0:1;
-  if(a!==r.act){
-    if(a===2){
-      if(R()<.2)log("VETO",m.n+" "+r.K+" "+["spread > 3","depth < size","risk cap","cooldown"][Math.floor(R()*4)],"r");
-      else{S.h++;const pr=getPrem(m,r);log("ENTRY",m.n+" "+r.K+" "+setup(i)+" score "+r.sc+" CE:"+pr.ce.toFixed(1)+" PE:"+pr.pe.toFixed(1),"g")}
-    }else if(r.act===2)log("EXIT",m.n+" "+r.K+" score "+r.sc,"a");
-    r.act=a;
-  }
+  if(a!==r.act){if(a===2){if(R()<.2)log("VETO",m.n+" "+r.K+" vetoed","r");else{S.h++;const pr=getPrem(m,r);log("ENTRY",m.n+" "+r.K+" "+setup(i)+" score "+r.sc+" CE:"+pr.ce.toFixed(1)+" PE:"+pr.pe.toFixed(1),"g")}}r.act=a;}
 }
 function setup(i){const g=X.g[i],r=A.rows[i];if(X.flip&&Math.abs(r.K-X.flip)<A.c.st*1.5)return"FLIP-BRK";return(Math.abs(g[0])>Math.abs(g[1])?"CALL-WALL ":"PUT-WALL ")+(X.tot>=0?"FADE":"BREAK")}
 
 function step(){
-  for(const k in MS){
-    const m=MS[k],n0=net(m,m.spot),z=gz();
-    m.lam=.5+(m.lam-.5)*.96;if(Math.abs(z)>1.7)m.lam+=.35+Math.abs(z)*.15;
-    if(!m.live)m.spot*=1+z*.00016*Math.sqrt(m.lam)*(n0<0?1.45:.75);
-    m.lamH.push(m.lam);if(m.lamH.length>240)m.lamH.shift();
-  }
+  for(const k in MS){const m=MS[k],n0=net(m,m.spot),z=gz();m.lam=.5+(m.lam-.5)*.96;if(Math.abs(z)>1.7)m.lam+=.35+Math.abs(z)*.15;if(!m.live)m.spot*=1+z*.00016*Math.sqrt(m.lam)*(n0<0?1.45:.75);m.lamH.push(m.lam);if(m.lamH.length>240)m.lamH.shift();}
   const m=A,k=m.live?0:1+Math.floor(R()*3);
-  for(let q=0;q<k;q++){
-    let ai=0;m.rows.forEach((r,i)=>{if(Math.abs(r.K-m.spot)<Math.abs(m.rows[ai].K-m.spot))ai=i});
-    const i=cl(ai+Math.round(gz()*2.2),0,m.rows.length-1),r=m.rows[i],ce=R()<.5+(X.imb||0)*.1,buy=R()<.5,qty=1+Math.floor(R()*R()*40);
-    if(ce)r.vc+=qty*3;else r.vp+=qty*3;
-    const cat=ce?(r.K<m.spot?0:1):(r.K>m.spot?2:3),cur=VR[VR.length-1];if(cur)cur[cat]+=qty;
-    TP.unshift('<tr class="'+(buy?"b":"sl")+'"><td>'+hms().slice(3)+'</td><td>'+r.K+(ce?"CE":"PE")+'</td><td>'+(buy?"BUY":"SELL")+'</td><td>'+qty+'</td><td>'+opx(m,r,ce).toFixed(2)+'</td></tr>');
-    if(TP.length>24)TP.pop();
-  }
+  for(let q=0;q<k;q++){let ai=0;m.rows.forEach((r,i)=>{if(Math.abs(r.K-m.spot)<Math.abs(m.rows[ai].K-m.spot))ai=i});const i=cl(ai+Math.round(gz()*2.2),0,m.rows.length-1),r=m.rows[i],ce=R()<.5+(X.imb||0)*.1,buy=R()<.5,qty=1+Math.floor(R()*R()*40);if(ce)r.vc+=qty*3;else r.vp+=qty*3;const cat=ce?(r.K<m.spot?0:1):(r.K>m.spot?2:3),cur=VR[VR.length-1];if(cur)cur[cat]+=qty;TP.unshift('<tr class="'+(buy?"b":"sl")+'"><td>'+hms().slice(3)+'</td><td>'+r.K+(ce?"CE":"PE")+'</td><td>'+(buy?"BUY":"SELL")+'</td><td>'+qty+'</td><td>'+opx(m,r,ce).toFixed(2)+'</td></tr>');if(TP.length>24)TP.pop();}
   an();
 }
 
 function evalBlast(){
-  const m=A;
-  const atmIdx=m.rows.reduce((b,r,i)=>Math.abs(r.K-m.spot)<Math.abs(m.rows[b].K-m.spot)?i:b,0);
-  const atm=m.rows[atmIdx],pr=getPrem(m,atm);
-  const pos=X.tot>=0,negGex=X.tot<-60;
-  const flipDist=X.flip?Math.round(m.spot-X.flip):null;
-  const nearFlip=X.flip?Math.abs(m.spot-X.flip)/m.spot<0.0035:false;
+  const m=A,atmIdx=m.rows.reduce((b,r,i)=>Math.abs(r.K-m.spot)<Math.abs(m.rows[b].K-m.spot)?i:b,0);
+  const atm=m.rows[atmIdx],pr=getPrem(m,atm),pos=X.tot>=0,negGex=X.tot<-60;
+  const flipDist=X.flip?Math.round(m.spot-X.flip):null,nearFlip=X.flip?Math.abs(m.spot-X.flip)/m.spot<0.0035:false;
   const highLam=m.lam>=1.45,strongFlow=Math.abs(X.imb)>=0.22;
   const w=wallReport(m,activeTF)||{cwShift:"HELD "+X.cw,pwShift:"HELD "+X.pw,cwStatus:"STEADY",pwStatus:"STEADY",dSpot:0};
-
   let phase="NORMAL";
-  if(negGex&&highLam&&strongFlow&&!blastState.active){
-    const isCE=X.imb>=0,nowPrem=isCE?pr.ce:pr.pe;
-    blastState={active:true,side:isCE?"CE":"PE",strike:atm.K,startPrem:nowPrem,lastPhase:"STARTED"};
-    log("BLAST",m.n+" "+atm.K+(isCE?"CE":"PE")+" blast started around ₹"+nowPrem.toFixed(1),"g");
-    phase="STARTED";
-  }else if(blastState.active&&(!negGex||m.lam<0.95)){
-    blastState={active:false,side:null,strike:null,startPrem:null,lastPhase:"COOLED"};
-    phase="COOLED";
-  }else if(blastState.active){
-    phase="ACTIVE";
-  }else if((negGex||nearFlip)&&(m.lam>=1.1||strongFlow)){
-    phase="PRE_BLAST";
-  }
+  if(negGex&&highLam&&strongFlow&&!blastState.active){const isCE=X.imb>=0,nowPrem=isCE?pr.ce:pr.pe;blastState={active:true,side:isCE?"CE":"PE",strike:atm.K,startPrem:nowPrem,lastPhase:"STARTED"};phase="STARTED";}
+  else if(blastState.active&&(!negGex||m.lam<0.95)){blastState={active:false,side:null,strike:null,startPrem:null,lastPhase:"COOLED"};phase="COOLED";}
+  else if(blastState.active){phase="ACTIVE";}else if((negGex||nearFlip)&&(m.lam>=1.1||strongFlow)){phase="PRE_BLAST";}
 
-  let nowTitle=pos?"PINNED / RANGE":"EXPANSION RISK",nowCol=pos?"var(--g)":"var(--r)";
-  if(phase==="STARTED"||phase==="ACTIVE"){nowTitle="MOMENTUM BURST";nowCol="var(--g)";}
-  else if(phase==="PRE_BLAST"){nowTitle="PRESSURE COILING";nowCol="var(--a)";}
-  const dayMove=(w.dSpot>=0?"+":"−")+Math.abs(Math.round(w.dSpot))+" pts from open";
-  $("v-now-title").textContent=nowTitle;$("v-now-title").style.color=nowCol;
-  $("v-now-sub").textContent=dayMove+" · "+(pos?"Dealers fade swings":"Dealers amplify swings")+" · Flow "+(X.imb>=0?"Calls":"Puts");
+  $("v-now-title").textContent=phase==="STARTED"||phase==="ACTIVE"?"MOMENTUM BURST":(phase==="PRE_BLAST"?"PRESSURE COILING":(pos?"PINNED / RANGE":"EXPANSION RISK"));
+  $("v-now-title").style.color=phase==="STARTED"||phase==="ACTIVE"?"var(--g)":(phase==="PRE_BLAST"?"var(--a)":(pos?"var(--g)":"var(--r)"));
+  $("v-now-sub").textContent=(w.dSpot>=0?"+":"−")+Math.abs(Math.round(w.dSpot))+" pts from open · "+(pos?"Dealers fade swings":"Dealers amplify swings")+" · Flow "+(X.imb>=0?"Calls":"Puts");
 
-  const activeStrike=blastState.active?blastState.strike:atm.K;
-  const activeSide=blastState.active?blastState.side:(X.imb>=0?"CE":"PE");
-  const activePrem=activeSide==="CE"?pr.ce:pr.pe;
+  const activeStrike=blastState.active?blastState.strike:atm.K,activeSide=blastState.active?blastState.side:(X.imb>=0?"CE":"PE"),activePrem=activeSide==="CE"?pr.ce:pr.pe;
   const flipNote=flipDist===null?"Flip N/A":(flipDist>=0?flipDist+" pts above Flip":Math.abs(flipDist)+" pts below Flip");
   $("v-where-title").textContent=m.n+" "+fm(Math.round(m.spot))+" · "+activeStrike+" "+activeSide+" ₹"+activePrem.toFixed(1);
   $("v-where-sub").textContent="Put Wall "+X.pw+" ("+w.pwStatus+") · Call Wall "+X.cw+" ("+w.cwStatus+") · "+flipNote;
 
   let whenTitle="WAIT / RANGE BOUND",whenCol="var(--dm)",whenSub="Tick pace λ="+m.lam.toFixed(2)+" — wait for wall break or flip test";
-  if(phase==="STARTED"){whenTitle="BLAST JUST STARTED";whenCol="var(--g)";whenSub=activeStrike+" "+activeSide+" kicked off near ₹"+blastState.startPrem.toFixed(1)+" · λ="+m.lam.toFixed(2);}
-  else if(phase==="ACTIVE"){const diff=activePrem-blastState.startPrem;whenTitle="BLAST IN PROGRESS";whenCol="var(--g)";whenSub=activeStrike+" "+activeSide+" "+(diff>=0?"+":"")+diff.toFixed(1)+" from ₹"+blastState.startPrem.toFixed(1)+" · trail smart";}
-  else if(phase==="PRE_BLAST"){whenTitle="BLAST ABOUT TO HAPPEN";whenCol="var(--a)";whenSub="Neg GEX / Flip tension + λ="+m.lam.toFixed(2)+" — watch for breakout/breakdown";}
-  else if(phase==="COOLED"){whenTitle="BURST COOLED OFF";whenCol="var(--c)";whenSub="Momentum slowed — let new structure form between "+X.pw+" and "+X.cw;}
+  if(phase==="STARTED"){whenTitle="BLAST JUST STARTED";whenCol="var(--g)";whenSub=activeStrike+" "+activeSide+" kicked off near ₹"+blastState.startPrem.toFixed(1);}
+  else if(phase==="ACTIVE"){const diff=activePrem-blastState.startPrem;whenTitle="BLAST IN PROGRESS";whenCol="var(--g)";whenSub=activeStrike+" "+activeSide+" "+(diff>=0?"+":"")+diff.toFixed(1)+" from ₹"+blastState.startPrem.toFixed(1);}
+  else if(phase==="PRE_BLAST"){whenTitle="BLAST ABOUT TO HAPPEN";whenCol="var(--a)";whenSub="Neg GEX / Flip tension + λ="+m.lam.toFixed(2);}
   $("v-when-title").textContent=whenTitle;$("v-when-title").style.color=whenCol;$("v-when-sub").textContent=whenSub;
-
-  return{phase,atm,pr,w,activeStrike,activeSide,activePrem,nowTitle,whenTitle};
+  return{phase,atm,pr,w,activeStrike,activeSide,activePrem};
 }
 
 function insights(){
   const m=A,pos=X.tot>=0,w=wallReport(m,activeTF);if(!w)return;
-  const atmIdx=m.rows.reduce((b,r,i)=>Math.abs(r.K-m.spot)<Math.abs(m.rows[b].K-m.spot)?i:b,0);
-  const atm=m.rows[atmIdx],pr=getPrem(m,atm);
-  const blast=Math.abs(X.tot)>180&&!pos&&m.lam>=1.4;
-  $("gistag").textContent=blastState.active?"BLAST LIVE":(blast?"BLAST WATCH":(pos?"PIN / RANGE":"EXPANSION"));
-  $("gistag").style.color=(blastState.active||blast)?"var(--r)":(pos?"var(--g)":"var(--a)");
+  const atmIdx=m.rows.reduce((b,r,i)=>Math.abs(r.K-m.spot)<Math.abs(m.rows[b].K-m.spot)?i:b,0),atm=m.rows[atmIdx],pr=getPrem(m,atm);
   const sc=s=>s==="STRONGER"?"wstrong":(s==="WEAKER"?"wweak":"wflat");
-  $("gins").innerHTML=
-    '<div class="ins-alert"><b>DAY BASELINE ('+w.baseTime+'):</b> Spot '+(w.dSpot>=0?"+":"−")+fm(Math.abs(Math.round(w.dSpot)))+' pts · Net GEX '+(w.dGex>=0?"+":"−")+fm(Math.abs(Math.round(w.dGex)))+' Cr</div>'+
-    '<div class="wall-grid">'+
-      '<div class="wcard">CALL WALL ('+activeTF+'M): <b>'+w.cwShift+'</b><br><span class="'+sc(w.cwStatus)+'">● '+w.cwStatus+'</span> ('+(w.pctCW>=0?"+":"")+w.pctCW.toFixed(1)+'%)</div>'+
-      '<div class="wcard">PUT WALL ('+activeTF+'M): <b>'+w.pwShift+'</b><br><span class="'+sc(w.pwStatus)+'">● '+w.pwStatus+'</span> ('+(w.pctPW>=0?"+":"")+w.pctPW.toFixed(1)+'%)</div>'+
-    '</div>'+
-    '<div><span class="ins-pill">ATM '+atm.K+' CE ₹'+pr.ce.toFixed(2)+'</span><span class="ins-pill">ATM '+atm.K+' PE ₹'+pr.pe.toFixed(2)+'</span><span class="ins-pill">FLIP '+(X.flip?fm(Math.round(X.flip)):"N/A")+'</span><span class="ins-pill">PCR '+X.pcr.toFixed(2)+'</span></div>';
+  $("gins").innerHTML='<div class="ins-alert"><b>DAY BASELINE ('+w.baseTime+'):</b> Spot '+(w.dSpot>=0?"+":"−")+fm(Math.abs(Math.round(w.dSpot)))+' pts · Net GEX '+(w.dGex>=0?"+":"−")+fm(Math.abs(Math.round(w.dGex)))+' Cr</div><div class="wall-grid"><div class="wcard">CALL WALL ('+activeTF+'M): <b>'+w.cwShift+'</b><br><span class="'+sc(w.cwStatus)+'">● '+w.cwStatus+'</span> ('+(w.pctCW>=0?"+":"")+w.pctCW.toFixed(1)+'%)</div><div class="wcard">PUT WALL ('+activeTF+'M): <b>'+w.pwShift+'</b><br><span class="'+sc(w.pwStatus)+'">● '+w.pwStatus+'</span> ('+(w.pctPW>=0?"+":"")+w.pctPW.toFixed(1)+'%)</div></div><div><span class="ins-pill">ATM '+atm.K+' CE ₹'+pr.ce.toFixed(2)+'</span><span class="ins-pill">ATM '+atm.K+' PE ₹'+pr.pe.toFixed(2)+'</span><span class="ins-pill">FLIP '+(X.flip?fm(Math.round(X.flip)):"N/A")+'</span></div>';
 }
 
 function head(){
-  const m=A,integ=getDataIntegrity(m),sess=getMarketSession();
-  const lv=$("lv");
-  lv.textContent="● "+integ;
-  lv.classList.toggle("ok",integ==="LIVE DATA");
-  lv.classList.toggle("stale",integ==="STALE DATA"||integ==="DATA UNAVAILABLE");
-  $("sesstag").textContent=sess.label;
-  $("hsp").textContent=fm(Math.round(m.spot));$("hsc").textContent=S.n;$("hht").textContent=S.h;$("clk").textContent=hms()+" IST";
-  const atmIdx=m.rows.reduce((b,r,i)=>Math.abs(r.K-m.spot)<Math.abs(m.rows[b].K-m.spot)?i:b,0);
-  const atmPr=getPrem(m,m.rows[atmIdx]);
+  const m=A,integ=getDataIntegrity(m),sess=getMarketSession(),lv=$("lv");
+  lv.textContent="● "+integ;lv.classList.toggle("ok",integ==="LIVE DATA");lv.classList.toggle("stale",integ==="STALE DATA"||integ==="DATA UNAVAILABLE");
+  $("sesstag").textContent=sess.label;$("hsp").textContent=fm(Math.round(m.spot));$("hsc").textContent=S.n;$("hht").textContent=S.h;$("clk").textContent=hms()+" IST";
+  const atmIdx=m.rows.reduce((b,r,i)=>Math.abs(r.K-m.spot)<Math.abs(m.rows[b].K-m.spot)?i:b,0),atmPr=getPrem(m,m.rows[atmIdx]);
   $("hatm").innerHTML='<span style="color:var(--g)">'+atmPr.ce.toFixed(1)+'</span>/<span style="color:var(--r)">'+atmPr.pe.toFixed(1)+'</span>';
-  const pos=X.tot>=0,col=pos?"var(--g)":"var(--r)",b=$("bn");b.textContent=fm(Math.round(X.tot));b.style.color=col;
+  const pos=X.tot>=0,b=$("bn");b.textContent=fm(Math.round(X.tot));b.style.color=pos?"var(--g)":"var(--r)";
   $("bre").textContent=pos?"LONG GAMMA · dealers fade moves":"SHORT GAMMA · moves can accelerate";
   const set=(id,v)=>$(id).textContent=v,d=X.flip?(m.spot-X.flip)/m.spot*100:null;
   set("bs",fm(Math.round(m.spot)));set("bf",X.flip?fm(Math.round(X.flip)):"none");set("bd",d===null?"—":(d>=0?"+":"−")+Math.abs(d).toFixed(2)+"%");set("bp",X.pcr.toFixed(2));set("bcw",X.cw);set("bpw",X.pw);set("bmp",X.mp);set("bim",(X.imb>=0?"+":"")+X.imb.toFixed(3));
@@ -737,120 +662,64 @@ function head(){
   $("hud").textContent=integ+" · "+sess.label+" · FLIP "+(X.flip?fm(Math.round(X.flip)):"—")+" · WALLS "+X.pw+"/"+X.cw;
 }
 
-function ladder(t){const m=A,rs=m.rows.map((r,i)=>[r,i]).sort((a,b)=>b[0].sc-a[0].sc).slice(0,8);
-  $("lt").textContent="ENTRY ≥ 62 · "+m.rows.filter(r=>r.sc>=62).length+" IN";
-  $("lad").innerHTML=rs.map(([r,i])=>{const bg=r.sc>=62?"#ffb020":r.sc>=45?"#ff9a1f":"#ff6a2a",ac=r.sc>=62?["e","ENTRY"]:r.sc<45?["s","SKIP"]:["h","HOLD"],
-    pts=r.hs.map((v,j)=>(j/Math.max(r.hs.length-1,1)*80).toFixed(1)+","+(24-v/100*22).toFixed(1)).join(" "),ed=(r.sc-50)/9+(r.sn-.5)*2,pr=getPrem(m,r);
+function ladder(t){const m=A,rs=m.rows.map((r,i)=>[r,i]).sort((a,b)=>b[0].sc-a[0].sc).slice(0,8);$("lt").textContent="ENTRY ≥ 62 · "+m.rows.filter(r=>r.sc>=62).length+" IN";
+  $("lad").innerHTML=rs.map(([r,i])=>{const bg=r.sc>=62?"#ffb020":r.sc>=45?"#ff9a1f":"#ff6a2a",ac=r.sc>=62?["e","ENTRY"]:r.sc<45?["s","SKIP"]:["h","HOLD"],pts=r.hs.map((v,j)=>(j/Math.max(r.hs.length-1,1)*80).toFixed(1)+","+(24-v/100*22).toFixed(1)).join(" "),ed=(r.sc-50)/9+(r.sn-.5)*2,pr=getPrem(m,r);
     return'<div class="lr'+(t-r.t<500?" f":"")+'"><b class="sb" style="background:'+bg+'">'+r.sc+'</b><div class="lm"><i class="'+ac[0]+'">'+ac[1]+'</i>'+setup(i)+'<br><small>'+m.n+' '+r.K+' · gex '+fm(Math.round(X.g[i][0]+X.g[i][1]))+' Cr</small></div><div class="prem"><span class="ce">C '+pr.ce.toFixed(1)+'</span><br><span class="pe">P '+pr.pe.toFixed(1)+'</span></div><svg class="sp" viewBox="0 0 80 24" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="#ffb020" stroke-width="1.4"/></svg><em style="color:'+(ed>=0?"var(--g)":"var(--r)")+'">'+(ed>=0?"+":"−")+Math.abs(ed).toFixed(1)+'</em></div>'}).join("")}
 function matrix(){const P=[-2,-1,0,1,2],rows=Object.values(MS).map(m=>[m,P.map(p=>net(m,m.spot*(1+p/100)))]),mx=Math.max(1,...rows.flatMap(r=>r[1].map(Math.abs)));
   $("mt").innerHTML='<tr><th></th>'+P.map(p=>'<th>'+(p>0?"+":"")+p+'%</th>').join("")+'</tr>'+rows.map(([m,v])=>'<tr class="'+(m===A?"on":"")+'"><td>'+m.n.slice(0,8)+'</td>'+v.map(x=>'<td style="background:rgba('+(x>=0?"45,255,154":"255,59,92")+','+(.08+.6*Math.abs(x)/mx).toFixed(2)+');color:#fff">'+fm(Math.round(x))+'</td>').join("")+'</tr>').join("")}
-function chans(){const m=A,v=[.5+X.tot/(2*Math.max(1,...m.lamH.map(()=>X.mx*3))),cl(X.pcr/2,0,1),cl(X.vt/(X.c*.6),0,1),cl(m.c.iv/.25,0,1),cl(.5+(ivf(m.rows[0].K,m.spot,m.c.iv)-ivf(m.rows[m.rows.length-1].K,m.spot,m.c.iv)),0,1),(X.imb+1)/2,cl(m.lam/3,0,1)];
-  document.querySelectorAll("#chs b").forEach((b,i)=>b.style.width=(cl(v[i],.03,1)*100)+"%")}
-function radar(t,th){const o=CV.cr,c=o.x,w=o.w,h=o.h,cx=w/2,cy=h/2,R0=Math.min(w,h)/2-10,n=A.rows.length;if(!X.g)return;c.clearRect(0,0,w,h);c.font="9px 'Share Tech Mono',monospace";
-  c.strokeStyle="#12303b";c.lineWidth=1;for(let k=1;k<=4;k++){c.beginPath();c.arc(cx,cy,R0*k/4,0,TAU);c.stroke()}
-  c.beginPath();c.moveTo(cx-R0,cy);c.lineTo(cx+R0,cy);c.moveTo(cx,cy-R0);c.lineTo(cx,cy+R0);c.stroke();
-  const an_=i=>-Math.PI/2+i/n*TAU,fr=i=>.3+.65*Math.max(Math.abs(X.g[i][0]),Math.abs(X.g[i][1]))/X.mx,pos=i=>[cx+Math.cos(an_(i))*R0*fr(i),cy+Math.sin(an_(i))*R0*fr(i)];
-  const idx=X.g.map((_,i)=>i),tc=idx.slice().sort((a,b)=>X.g[b][0]-X.g[a][0]).slice(0,3),tp=idx.slice().sort((a,b)=>X.g[a][1]-X.g[b][1]).slice(0,3);
-  c.lineWidth=1;tc.forEach(a=>tp.forEach(b=>{const p=pos(a),q=pos(b);c.strokeStyle="rgba(53,215,255,.22)";c.beginPath();c.moveTo(p[0],p[1]);c.quadraticCurveTo(cx,cy,q[0],q[1]);c.stroke()}));
-  for(let k=0;k<26;k++){const a=-Math.PI/2+th-k*.035;c.strokeStyle="rgba(45,255,154,"+(.5*(1-k/26)).toFixed(3)+")";c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*R0,cy+Math.sin(a)*R0);c.stroke()}
-  A.rows.forEach((r,i)=>{const p=pos(i),af=Math.exp(-(t-r.t)/1100),nt=X.g[i][0]+X.g[i][1];
-    c.fillStyle=(nt>=0?"rgba(45,255,154,":"rgba(255,59,92,")+(.3+.7*af).toFixed(2)+")";c.beginPath();c.arc(p[0],p[1],1.5+r.sc/24+af*2,0,TAU);c.fill();
-    if(af>.45){const pr=getPrem(A,r);c.fillStyle="#cfe";c.fillText(r.K+" ("+pr.ce.toFixed(0)+"/"+pr.pe.toFixed(0)+")",p[0]+5,p[1]-4)}});
-  c.fillStyle="#5f8088";c.fillText(A.n,cx-16,cy+3);$("rt").textContent="SWEEP "+Math.floor(th/TAU*n+1)+"/"+n}
-function torus(t,th){const o=CV.ct,c=o.x,w=o.w,h=o.h;if(!X.nm)return;c.clearRect(0,0,w,h);
-  const sc=Math.min(w,h)*.3,a=t*.00022,b=.95+Math.sin(t*.0001)*.18,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),n=X.nm.length,pts=[[],[]];
-  for(let i=0;i<110;i++){const u=i/110*TAU,f=i/110*n,k=Math.floor(f)%n,k2=(k+1)%n,q=f-Math.floor(f),g=X.nm[k]+(X.nm[k2]-X.nm[k])*q,rr=.34*(.75+.55*Math.abs(g)),sw=Math.abs(((u-th+Math.PI)%TAU+TAU)%TAU-Math.PI)<.09;
-    for(let j=0;j<22;j++){const v=j/22*TAU+u*3,cv=Math.cos(v),x0=(1+rr*cv)*Math.cos(u),y0=(1+rr*cv)*Math.sin(u),z0=rr*Math.sin(v),
-      x1=x0*ca-y0*sa,y1=x0*sa+y0*ca,y2=y1*cb-z0*sb,z2=y1*sb+z0*cb,p=2.6/(3.2-z2);
-      pts[g>=0?0:1].push([w/2+x1*sc*p,h/2+y2*sc*p,.18+.55*(z2+1.4)/2.8,sw?1:0])}}
-  [["45,255,154"],["255,59,92"]].forEach((col,ci)=>{pts[ci].forEach(q=>{c.fillStyle=q[3]?"rgba(255,255,255,.95)":"rgba("+col[0]+","+cl(q[2],.08,.85).toFixed(2)+")";c.fillRect(q[0],q[1],q[3]?2.2:1.5,q[3]?2.2:1.5)})})}
-function intDraw(){const o=CV.ci,c=o.x,w=o.w,h=o.h,L=A.lamH,mx=Math.max(3,...L);c.clearRect(0,0,w,h);
-  const X_=i=>i/239*w,Y=v=>h-8-(v/mx)*(h-20);
-  c.strokeStyle="#5a1824";c.setLineDash([3,4]);c.beginPath();c.moveTo(0,Y(2));c.lineTo(w,Y(2));c.stroke();c.setLineDash([]);c.fillStyle="#7a2a38";c.font="9px 'Share Tech Mono',monospace";c.fillText("CASCADE 2.0",4,Y(2)-3);
-  const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,"rgba(255,176,32,.45)");gr.addColorStop(1,"rgba(255,176,32,0)");
-  c.beginPath();L.forEach((v,i)=>i?c.lineTo(X_(i),Y(v)):c.moveTo(X_(i),Y(v)));c.strokeStyle="#ffb020";c.lineWidth=1.6;c.stroke();
-  c.lineTo(X_(L.length-1),h);c.lineTo(X_(0),h);c.fillStyle=gr;c.fill()}
+function chans(){const m=A,v=[.5+X.tot/(2*Math.max(1,...m.lamH.map(()=>X.mx*3))),cl(X.pcr/2,0,1),cl(X.vt/(X.c*.6),0,1),cl(m.c.iv/.25,0,1),cl(.5+(ivf(m.rows[0].K,m.spot,m.c.iv)-ivf(m.rows[m.rows.length-1].K,m.spot,m.c.iv)),0,1),(X.imb+1)/2,cl(m.lam/3,0,1)];document.querySelectorAll("#chs b").forEach((b,i)=>b.style.width=(cl(v[i],.03,1)*100)+"%")}
+function radar(t,th){const o=CV.cr,c=o.x,w=o.w,h=o.h,cx=w/2,cy=h/2,R0=Math.min(w,h)/2-10,n=A.rows.length;if(!X.g)return;c.clearRect(0,0,w,h);c.font="9px 'Share Tech Mono',monospace";c.strokeStyle="#12303b";c.lineWidth=1;for(let k=1;k<=4;k++){c.beginPath();c.arc(cx,cy,R0*k/4,0,TAU);c.stroke()}c.beginPath();c.moveTo(cx-R0,cy);c.lineTo(cx+R0,cy);c.moveTo(cx,cy-R0);c.lineTo(cx,cy+R0);c.stroke();const an_=i=>-Math.PI/2+i/n*TAU,fr=i=>.3+.65*Math.max(Math.abs(X.g[i][0]),Math.abs(X.g[i][1]))/X.mx,pos=i=>[cx+Math.cos(an_(i))*R0*fr(i),cy+Math.sin(an_(i))*R0*fr(i)];for(let k=0;k<26;k++){const a=-Math.PI/2+th-k*.035;c.strokeStyle="rgba(45,255,154,"+(.5*(1-k/26)).toFixed(3)+")";c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*R0,cy+Math.sin(a)*R0);c.stroke()}A.rows.forEach((r,i)=>{const p=pos(i),af=Math.exp(-(t-r.t)/1100),nt=X.g[i][0]+X.g[i][1];c.fillStyle=(nt>=0?"rgba(45,255,154,":"rgba(255,59,92,")+(.3+.7*af).toFixed(2)+")";c.beginPath();c.arc(p[0],p[1],1.5+r.sc/24+af*2,0,TAU);c.fill()});c.fillStyle="#5f8088";c.fillText(A.n,cx-16,cy+3);$("rt").textContent="SWEEP "+Math.floor(th/TAU*n+1)+"/"+n}
+function torus(t,th){const o=CV.ct,c=o.x,w=o.w,h=o.h;if(!X.nm)return;c.clearRect(0,0,w,h);const sc=Math.min(w,h)*.3,a=t*.00022,b=.95+Math.sin(t*.0001)*.18,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),n=X.nm.length,pts=[[],[]];for(let i=0;i<110;i++){const u=i/110*TAU,f=i/110*n,k=Math.floor(f)%n,k2=(k+1)%n,q=f-Math.floor(f),g=X.nm[k]+(X.nm[k2]-X.nm[k])*q,rr=.34*(.75+.55*Math.abs(g)),sw=Math.abs(((u-th+Math.PI)%TAU+TAU)%TAU-Math.PI)<.09;for(let j=0;j<22;j++){const v=j/22*TAU+u*3,cv=Math.cos(v),x0=(1+rr*cv)*Math.cos(u),y0=(1+rr*cv)*Math.sin(u),z0=rr*Math.sin(v),x1=x0*ca-y0*sa,y1=x0*sa+y0*ca,y2=y1*cb-z0*sb,z2=y1*sb+z0*cb,p=2.6/(3.2-z2);pts[g>=0?0:1].push([w/2+x1*sc*p,h/2+y2*sc*p,.18+.55*(z2+1.4)/2.8,sw?1:0])}}[["45,255,154"],["255,59,92"]].forEach((col,ci)=>{pts[ci].forEach(q=>{c.fillStyle=q[3]?"rgba(255,255,255,.95)":"rgba("+col[0]+","+cl(q[2],.08,.85).toFixed(2)+")";c.fillRect(q[0],q[1],q[3]?2.2:1.5,q[3]?2.2:1.5)})})}
+function intDraw(){const o=CV.ci,c=o.x,w=o.w,h=o.h,L=A.lamH,mx=Math.max(3,...L);c.clearRect(0,0,w,h);const X_=i=>i/239*w,Y=v=>h-8-(v/mx)*(h-20);c.strokeStyle="#5a1824";c.setLineDash([3,4]);c.beginPath();c.moveTo(0,Y(2));c.lineTo(w,Y(2));c.stroke();c.setLineDash([]);c.beginPath();L.forEach((v,i)=>i?c.lineTo(X_(i),Y(v)):c.moveTo(X_(i),Y(v)));c.strokeStyle="#ffb020";c.lineWidth=1.6;c.stroke()}
 function mcGen(){const m=A,sg=m.c.iv*.00728*(X.tot<0?1.4:.75);mcP=[];for(let p=0;p<50;p++){let s=m.spot;const a=[s];for(let k=0;k<40;k++){s*=1+gz()*sg;a.push(s)}mcP.push(a)}}
-function mcDraw(){const o=CV.cm,c=o.x,w=o.w,h=o.h;if(!mcP.length)return;c.clearRect(0,0,w,h);
-  const all=mcP.flat(),lo=Math.min(...all),hi=Math.max(...all),Y=v=>h-10-(v-lo)/(hi-lo||1)*(h-20),X_=i=>i/40*w;let up=0;
-  mcP.forEach(a=>{const u=a[40]>a[0];if(u)up++;c.strokeStyle=u?"rgba(45,255,154,.28)":"rgba(255,95,168,.28)";c.beginPath();a.forEach((v,i)=>i?c.lineTo(X_(i),Y(v)):c.moveTo(X_(i),Y(v)));c.stroke()});
-  c.font="9px 'Share Tech Mono',monospace";[[X.flip,"FLIP","#ffd166"],[X.cw,"CALL WALL","#35d7ff"],[X.pw,"PUT WALL","#a47bff"]].forEach(([v,l,col])=>{if(v&&v>lo&&v<hi){c.strokeStyle=col;c.setLineDash([4,4]);c.beginPath();c.moveTo(0,Y(v));c.lineTo(w,Y(v));c.stroke();c.setLineDash([]);c.fillStyle=col;c.fillText(l,4,Y(v)-3)}});
-  const e=mcP.map(a=>a[40]).sort((a,b)=>a-b);$("mo").innerHTML="P(UP) <b>"+Math.round(up/mcP.length*100)+"%</b><br>P5/P95 <b>"+fm(Math.round(e[2]))+" / "+fm(Math.round(e[47]))+"</b>";$("mt1").textContent="50 PATHS · 40 STEPS"}
-function flowDraw(){const o=CV.cf,c=o.x,w=o.w,h=o.h,m=A;c.clearRect(0,0,w,h);
-  let ai=0;m.rows.forEach((r,i)=>{if(Math.abs(r.K-m.spot)<Math.abs(m.rows[ai].K-m.spot))ai=i});
-  const a=cl(ai-6,0,m.rows.length-13),rs=m.rows.slice(a,a+13),mx=Math.max(1,...rs.map(r=>Math.max(r.vc,r.vp))),bh=(h-8)/rs.length,mid=w/2;c.font="9px 'Share Tech Mono',monospace";c.textAlign="center";
-  rs.forEach((r,i)=>{const y=4+i*bh,wc=(r.vc/mx)*(mid-30),wp=(r.vp/mx)*(mid-30);
-    c.fillStyle="rgba(45,255,154,.85)";c.fillRect(mid+22,y+1,wc,bh-2);c.fillStyle="rgba(255,59,92,.85)";c.fillRect(mid-22-wp,y+1,wp,bh-2);
-    c.fillStyle=Math.abs(r.K-m.spot)<m.c.st/2?"#ffd166":"#5f8088";c.fillText(r.K,mid,y+bh-3)});c.textAlign="left";
-  const I=X.imb,ang=Math.PI*(1-(I+1)/2),nx=100+56*Math.cos(ang),ny=108-56*Math.sin(ang);
-  $("fg").innerHTML='<path d="M25 108A75 75 0 0 1 175 108" fill="none" stroke="url(#fgg)" stroke-width="10" stroke-linecap="round"/><defs><linearGradient id="fgg" x1="0" x2="1"><stop offset="0" stop-color="#ff3b5c"/><stop offset="1" stop-color="#2dff9a"/></linearGradient></defs><line x1="100" y1="108" x2="'+nx.toFixed(1)+'" y2="'+ny.toFixed(1)+'" stroke="#fff" stroke-width="2.5"/><circle cx="100" cy="108" r="5" fill="#070b12" stroke="#fff" stroke-width="2"/><text x="100" y="128" text-anchor="middle" font-size="14" fill="#fff">'+(I>=0?"+":"")+I.toFixed(3)+'</text><text x="25" y="124" font-size="8" fill="#ff3b5c">PUTS</text><text x="175" y="124" font-size="8" fill="#2dff9a" text-anchor="end">CALLS</text>';
-  $("ft").textContent=m.n+" · CALL VOL "+fm(Math.round(X.vt*(1+X.imb)/2))+" · PUT VOL "+fm(Math.round(X.vt*(1-X.imb)/2))}
-function mixDraw(){const o=CV.cx,c=o.x,w=o.w,h=o.h,bins=new Array(10).fill(0);c.clearRect(0,0,w,h);A.rows.forEach(r=>bins[Math.min(9,Math.floor(r.sc/10))]++);
-  const mb=Math.max(1,...bins),bw=w/10,hh=h*.5;bins.forEach((v,i)=>{c.fillStyle=i>=6?"#ffb020":"#a86a14";const bh=v/mb*(hh-12);c.fillRect(i*bw+3,hh-bh,bw-6,bh);c.fillStyle="#5f8088";c.font="9px 'Share Tech Mono',monospace";c.fillText(i*10,i*bw+4,hh+10)});
-  SH.forEach((v,i)=>{c.fillStyle=v>=62?"#2dff9a":v<45?"#ff3b5c":"#ffb020";c.fillRect(i/90*w,h-6-v/100*(h*.42),2.5,2.5)});
-  c.strokeStyle="#3a2a08";c.beginPath();const y62=h-6-.62*(h*.42);c.moveTo(0,y62);c.lineTo(w,y62);c.stroke()}
-function riverDraw(){const o=CV.cv,c=o.x,w=o.w,h=o.h,cols=["#35d7ff","#2dff9a","#ff5fa8","#ff3b5c"];c.clearRect(0,0,w,h);const mx=Math.max(1,...VR.map(b=>b.reduce((t,v)=>t+v,0))),bw=w/28;
-  VR.forEach((b,i)=>{let y=h-4;b.forEach((v,k)=>{const bh=v/mx*(h-12);y-=bh;c.fillStyle=cols[k];c.fillRect(i*bw+1,y,bw-2,Math.max(0,bh-1))})})}
+function mcDraw(){const o=CV.cm,c=o.x,w=o.w,h=o.h;if(!mcP.length)return;c.clearRect(0,0,w,h);const all=mcP.flat(),lo=Math.min(...all),hi=Math.max(...all),Y=v=>h-10-(v-lo)/(hi-lo||1)*(h-20),X_=i=>i/40*w;let up=0;mcP.forEach(a=>{const u=a[40]>a[0];if(u)up++;c.strokeStyle=u?"rgba(45,255,154,.28)":"rgba(255,95,168,.28)";c.beginPath();a.forEach((v,i)=>i?c.lineTo(X_(i),Y(v)):c.moveTo(X_(i),Y(v)));c.stroke()});const e=mcP.map(a=>a[40]).sort((a,b)=>a-b);$("mo").innerHTML="P(UP) <b>"+Math.round(up/mcP.length*100)+"%</b><br>P5/P95 <b>"+fm(Math.round(e[2]))+" / "+fm(Math.round(e[47]))+"</b>";$("mt1").textContent="50 PATHS · 40 STEPS"}
+function flowDraw(){const o=CV.cf,c=o.x,w=o.w,h=o.h,m=A;c.clearRect(0,0,w,h);let ai=0;m.rows.forEach((r,i)=>{if(Math.abs(r.K-m.spot)<Math.abs(m.rows[ai].K-m.spot))ai=i});const a=cl(ai-6,0,m.rows.length-13),rs=m.rows.slice(a,a+13),mx=Math.max(1,...rs.map(r=>Math.max(r.vc,r.vp))),bh=(h-8)/rs.length,mid=w/2;c.font="9px 'Share Tech Mono',monospace";c.textAlign="center";rs.forEach((r,i)=>{const y=4+i*bh,wc=(r.vc/mx)*(mid-30),wp=(r.vp/mx)*(mid-30);c.fillStyle="rgba(45,255,154,.85)";c.fillRect(mid+22,y+1,wc,bh-2);c.fillStyle="rgba(255,59,92,.85)";c.fillRect(mid-22-wp,y+1,wp,bh-2);c.fillStyle=Math.abs(r.K-m.spot)<m.c.st/2?"#ffd166":"#5f8088";c.fillText(r.K,mid,y+bh-3)});c.textAlign="left";const I=X.imb,ang=Math.PI*(1-(I+1)/2),nx=100+56*Math.cos(ang),ny=108-56*Math.sin(ang);$("fg").innerHTML='<path d="M25 108A75 75 0 0 1 175 108" fill="none" stroke="url(#fgg)" stroke-width="10" stroke-linecap="round"/><defs><linearGradient id="fgg" x1="0" x2="1"><stop offset="0" stop-color="#ff3b5c"/><stop offset="1" stop-color="#2dff9a"/></linearGradient></defs><line x1="100" y1="108" x2="'+nx.toFixed(1)+'" y2="'+ny.toFixed(1)+'" stroke="#fff" stroke-width="2.5"/><circle cx="100" cy="108" r="5" fill="#070b12" stroke="#fff" stroke-width="2"/><text x="100" y="128" text-anchor="middle" font-size="14" fill="#fff">'+(I>=0?"+":"")+I.toFixed(3)+'</text>';$("ft").textContent=m.n+" · IMBAL "+I.toFixed(3)}
+function mixDraw(){const o=CV.cx,c=o.x,w=o.w,h=o.h,bins=new Array(10).fill(0);c.clearRect(0,0,w,h);A.rows.forEach(r=>bins[Math.min(9,Math.floor(r.sc/10))]++);const mb=Math.max(1,...bins),bw=w/10,hh=h*.5;bins.forEach((v,i)=>{c.fillStyle=i>=6?"#ffb020":"#a86a14";const bh=v/mb*(hh-12);c.fillRect(i*bw+3,hh-bh,bw-6,bh)});SH.forEach((v,i)=>{c.fillStyle=v>=62?"#2dff9a":v<45?"#ff3b5c":"#ffb020";c.fillRect(i/90*w,h-6-v/100*(h*.42),2.5,2.5)})}
+function riverDraw(){const o=CV.cv,c=o.x,w=o.w,h=o.h,cols=["#35d7ff","#2dff9a","#ff5fa8","#ff3b5c"];c.clearRect(0,0,w,h);const mx=Math.max(1,...VR.map(b=>b.reduce((t,v)=>t+v,0))),bw=w/28;VR.forEach((b,i)=>{let y=h-4;b.forEach((v,k)=>{const bh=v/mx*(h-12);y-=bh;c.fillStyle=cols[k];c.fillRect(i*bw+1,y,bw-2,Math.max(0,bh-1))})})}
 
 let pre=0,tk=0;
-function frame(t){const th=(t*.0008)%TAU,n=A.rows.length,cur=Math.floor(th/TAU*n)%n;
-  while(pre!==cur){pre=(pre+1)%n;scanRow(pre,t)}
-  radar(t,th);torus(t,th);requestAnimationFrame(frame)}
+function frame(t){const th=(t*.0008)%TAU,n=A.rows.length,cur=Math.floor(th/TAU*n)%n;while(pre!==cur){pre=(pre+1)%n;scanRow(pre,t)}radar(t,th);torus(t,th);requestAnimationFrame(frame)}
 function tick(){
   step();tk++;const t=performance.now();head();
   const st=evalBlast();const evPack=detectMarketEvents(A,st);
+  drawSpotVwapFlip();drawStraddleGex();drawOiChart();
+  if(tk%4===0)drawPremGrid();
   insights();ladder(t);flowDraw();mixDraw();intDraw();mcDraw();chans();riverDraw();
   if(tk%8===0)maybeTriggerAnchor(A,st,evPack,false);
   $("tpt").innerHTML=TP.join("");if(tk%4===0)matrix();if(tk%6===0)mcGen();
 }
 
-function pick(n){A=MS[n];pre=0;PV={};blastState={active:false,side:null,strike:null,startPrem:null,lastPhase:"IDLE"};an();mcGen();matrix();insights();const st=evalBlast();const ev=detectMarketEvents(A,st);document.querySelectorAll("#sy button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===n));log("TARGET",n+" locked","c");maybeTriggerAnchor(A,st,ev,true)}
+function pick(n){A=MS[n];pre=0;PV={};blastState={active:false,side:null,strike:null,startPrem:null,lastPhase:"IDLE"};an();mcGen();matrix();insights();drawPremGrid();drawSpotVwapFlip();drawStraddleGex();drawOiChart();const st=evalBlast();const ev=detectMarketEvents(A,st);document.querySelectorAll("#sy button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===n));log("TARGET",n+" locked","c");maybeTriggerAnchor(A,st,ev,true)}
 $("sy").innerHTML=Object.keys(MS).map(n=>'<button type="button" data-s="'+n+'" aria-pressed="'+(n==="NIFTY")+'">'+n+'</button>').join("");
 $("sy").onclick=e=>{if(e.target.dataset.s)pick(e.target.dataset.s)};
 $("mt").onclick=e=>{const td=e.target.closest("tr");if(td&&td.firstChild&&td.firstChild.tagName==="TD"){const nm=Object.keys(MS).find(k=>k.slice(0,8)===td.firstChild.textContent);if(nm)pick(nm)}};
 $("chs").innerHTML=["GEX","OI","VOL","IV","SKEW","FLOW","λ"].map(l=>'<div class="cm">'+l+'<i><b></b></i></div>').join("");
 $("lk").onclick=()=>{$("dr").hidden=!$("dr").hidden};
 function pbase(){return $("px").value.trim()||"/api/upstox"}
-async function up(path,params){
-  const tkn=$("tk").value.trim(),u=pbase()+"?"+new URLSearchParams(Object.assign({p:path},params));let res;
-  try{res=await fetch(u,{headers:Object.assign({Accept:"application/json"},tkn?{Authorization:"Bearer "+tkn}:{})})}
-  catch(e){throw new Error("cannot reach "+pbase()+" (leave Proxy URL empty, or use your production domain)")}
-  const txt=await res.text();let j;
-  try{j=JSON.parse(txt)}catch(e){throw new Error("HTTP "+res.status+" non-JSON reply: "+txt.replace(/\s+/g," ").slice(0,90))}
-  if(!res.ok||j.status==="error"){const er=j.errors&&j.errors[0];throw new Error("HTTP "+res.status+" "+(er?er.message:(j.message||j.error||"")))}
-  return j;
-}
+async function up(path,params){const tkn=$("tk").value.trim(),u=pbase()+"?"+new URLSearchParams(Object.assign({p:path},params));const res=await fetch(u,{headers:Object.assign({Accept:"application/json"},tkn?{Authorization:"Bearer "+tkn}:{})});const txt=await res.text();let j;try{j=JSON.parse(txt)}catch{throw new Error("HTTP "+res.status+" non-JSON")}if(!res.ok||j.status==="error")throw new Error("HTTP "+res.status);return j;}
 async function load(){const st=$("st"),m=A;st.textContent="Loading "+m.n+"…";
   try{
-    const cs=((await up("v2/option/contract",{instrument_key:m.c.k})).data||[]);if(!cs.length)throw new Error("no option contracts returned");
+    const cs=((await up("v2/option/contract",{instrument_key:m.c.k})).data||[]);if(!cs.length)throw new Error("no option contracts");
     const today=new Date(Date.now()+19800000).toISOString().slice(0,10),exps=[...new Set(cs.map(c=>c.expiry))].filter(e=>e>=today).sort();
-    if(!exps.length)throw new Error("no upcoming expiry found");
     let ex=$("ex").value;if(!exps.includes(ex)){ex=exps[0];$("ex").value=ex}
     const lt=cs.find(c=>c.lot_size);if(lt)m.c.lot=lt.lot_size;
-    const j=((await up("v2/option/chain",{instrument_key:m.c.k,expiry_date:ex})).data||[]);if(!j.length)throw new Error("empty chain for "+ex);
-    const spot=j[0].underlying_spot_price,rows=j.filter(o=>Math.abs(o.strike_price-spot)<=N*m.c.st).sort((a,b)=>a.strike_price-b.strike_price).map(o=>{
-      const a=o.call_options,b=o.put_options,am=a.market_data,bm=b.market_data,x=[a.option_greeks.iv,b.option_greeks.iv].filter(v=>v>0);
-      return{K:o.strike_price,co:am.oi/m.c.lot,po:bm.oi/m.c.lot,vc:am.volume/m.c.lot,vp:bm.volume/m.c.lot,iv:x.length?x.reduce((s,v)=>s+v,0)/x.length/100:undefined,lc:am.ltp,lp:bm.ltp,sc:50,hs:[],act:1,t:-9e9,sn:R()}});
-    if(rows.length<5)throw new Error("too few strikes near spot");
-    const prev={};m.rows.forEach(r=>prev[r.K]=r);
-    if(m.live)rows.forEach(r=>{const p=prev[r.K];if(!p)return;const dc=r.vc-p.vc,dp=r.vp-p.vp,cur=VR[VR.length-1];
-      if(dc>0){TP.unshift('<tr class="b"><td>'+hms().slice(3)+'</td><td>'+r.K+'CE</td><td>VOL</td><td>'+Math.round(dc)+'</td><td>'+(r.lc||0).toFixed(2)+'</td></tr>');cur[r.K<spot?0:1]+=dc}
-      if(dp>0){TP.unshift('<tr class="sl"><td>'+hms().slice(3)+'</td><td>'+r.K+'PE</td><td>VOL</td><td>'+Math.round(dp)+'</td><td>'+(r.lp||0).toFixed(2)+'</td></tr>');cur[r.K>spot?2:3]+=dp}});
-    TP.length=Math.min(TP.length,24);
-    if(!m.live){m.base=null;m.hist=[];log("LINK",m.n+" live chain loaded · expiry "+ex+" · lot "+m.c.lot+" · baseline locked","g")}
+    const j=((await up("v2/option/chain",{instrument_key:m.c.k,expiry_date:ex})).data||[]);if(!j.length)throw new Error("empty chain");
+    const spot=j[0].underlying_spot_price,rows=j.filter(o=>Math.abs(o.strike_price-spot)<=N*m.c.st).sort((a,b)=>a.strike_price-b.strike_price).map(o=>{const a=o.call_options,b=o.put_options,am=a.market_data,bm=b.market_data,x=[a.option_greeks.iv,b.option_greeks.iv].filter(v=>v>0);return{K:o.strike_price,co:am.oi/m.c.lot,po:bm.oi/m.c.lot,vc:am.volume/m.c.lot,vp:bm.volume/m.c.lot,iv:x.length?x.reduce((s,v)=>s+v,0)/x.length/100:undefined,lc:am.ltp,lp:bm.ltp,sc:50,hs:[],act:1,t:-9e9,sn:R()}});
+    if(!m.live){m.base=null;m.hist=[];m.intraday=[];m.premHist={};m.baseOI={};log("LINK",m.n+" live chain loaded · baseline locked","g")}
     m.rows=rows;m.spot=spot;m.live=true;m.lastLiveAt=Date.now();m.feedError=false;pre=0;
-    st.textContent="Live · "+m.n+" · expiry "+ex+" · lot "+m.c.lot+" · "+rows.length+" strikes";$("lk").style.color="var(--g)";
+    st.textContent="Live · "+m.n+" · expiry "+ex+" · "+rows.length+" strikes";$("lk").style.color="var(--g)";
   }catch(e){m.feedError=true;st.textContent="Could not load: "+e.message;log("LINK","load failed: "+e.message,"r")}
 }
-$("tb").onclick=async()=>{const st=$("st");try{const j=await up("health",{});st.textContent="Proxy OK at "+pbase()+" · token "+(j.data.has_auth?"is being sent":"is EMPTY: paste it above")}catch(e){st.textContent="Proxy test failed: "+e.message}};
+$("tb").onclick=async()=>{const st=$("st");try{const j=await up("health",{});st.textContent="Proxy OK · token "+(j.data.has_auth?"is being sent":"EMPTY")}catch(e){st.textContent="Proxy test failed: "+e.message}};
 $("go").onclick=load;setInterval(()=>{if($("au").checked&&A.live)load()},5000);
+document.querySelectorAll(".tfbtn").forEach(b=>{b.onclick=()=>{activeTF=parseInt(b.dataset.tf,10);document.querySelectorAll(".tfbtn").forEach(x=>x.classList.toggle("on",x===b));insights();}});
 
 function newBar(){VR.push([0,0,0,0]);if(VR.length>28)VR.shift()}
 for(let i=0;i<27;i++){newBar();VR[i]=[R()*30,R()*30,R()*30,R()*30]}newBar();setInterval(newBar,2500);
 fit();addEventListener("resize",fit);setTimeout(fit,400);
-an();mcGen();matrix();evalBlast();insights();refreshNews();setInterval(refreshNews,120000);
+an();mcGen();matrix();evalBlast();insights();drawPremGrid();refreshNews();setInterval(refreshNews,120000);
 for(let i=0;i<30;i++)MS.NIFTY.lamH.push(.6);
-["> breaching option chains","> loading 5 symbols · 25 strikes each","> AI anchor, memory & integrity guards online"].forEach((l,i)=>setTimeout(()=>log("BOOT",l,"c"),i*350));
+log("BOOT","RHINO GEX Stream Edition online · ATM ±6 CE/PE & OI charts active","c");
 setInterval(tick,250);tick();requestAnimationFrame(frame);
 </script>
 </body>
